@@ -10,25 +10,45 @@ function adicionarMensagem(texto, autor) {
   bolha.textContent = texto;
   areaMensagens.appendChild(bolha);
 
-  // Rola a conversa automaticamente pro final
+  areaMensagens.scrollTop = areaMensagens.scrollHeight;
+
+  // Retorna a bolha criada, caso precisemos mexer nela depois
+  return bolha;
+}
+
+// Função que mostra a bolinha de "digitando..."
+function mostrarDigitando() {
+  const bolha = document.createElement('div');
+  bolha.classList.add('mensagem', 'bot', 'digitando');
+  bolha.id = 'indicador-digitando';
+
+  // Três pontinhos, cada um numa <span> separada (pra animar com atrasos diferentes)
+  bolha.innerHTML = '<span></span><span></span><span></span>';
+
+  areaMensagens.appendChild(bolha);
   areaMensagens.scrollTop = areaMensagens.scrollHeight;
 }
 
-// "Escuta" o formulário: quando ele for enviado (clique no botão ou Enter)
+// Função que remove a bolinha de "digitando..."
+function esconderDigitando() {
+  const indicador = document.getElementById('indicador-digitando');
+  if (indicador) {
+    indicador.remove();
+  }
+}
+
 formulario.addEventListener('submit', async (evento) => {
-  // Impede o comportamento padrão do formulário (que recarregaria a página)
   evento.preventDefault();
 
   const textoDigitado = campoMensagem.value;
 
-  // Mostra a mensagem do usuário na tela imediatamente
   adicionarMensagem(textoDigitado, 'usuario');
-
-  // Limpa o campo de texto
   campoMensagem.value = '';
 
+  // Mostra o indicador de "digitando..." antes de esperar a resposta
+  mostrarDigitando();
+
   try {
-    // Envia a mensagem para o nosso backend (server.js)
     const resposta = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -37,10 +57,12 @@ formulario.addEventListener('submit', async (evento) => {
 
     const dados = await resposta.json();
 
-    // Mostra a resposta da IA na tela
+    // Assim que a resposta chegar, remove o indicador e mostra a mensagem real
+    esconderDigitando();
     adicionarMensagem(dados.resposta, 'bot');
 
   } catch (erro) {
+    esconderDigitando();
     adicionarMensagem('Desculpe, algo deu errado. Tente novamente.', 'bot');
   }
 });
